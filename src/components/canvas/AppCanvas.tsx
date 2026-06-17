@@ -118,15 +118,35 @@ const AppCanvasContent = () => {
   }, [addNodeMutation]);
 
   if (!selectedAppId) {
-    return <div className="w-full h-full flex items-center justify-center text-muted-foreground">Select an app to view its graph</div>;
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-zinc-600">
+        <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-2xl">
+          🗺️
+        </div>
+        <p className="text-sm">Select an app to view its graph</p>
+      </div>
+    );
   }
 
   if (isLoading) {
-    return <div className="w-full h-full flex items-center justify-center">Loading graph...</div>;
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-zinc-500">
+        <div className="w-8 h-8 border-2 border-zinc-700 border-t-orange-500 rounded-full animate-spin" />
+        <p className="text-sm">Loading graph…</p>
+      </div>
+    );
   }
 
   if (isError) {
-    return <div className="w-full h-full flex items-center justify-center text-destructive font-semibold">Failed to load graph. Toggle mock error off or try again.</div>;
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center gap-3">
+        <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-2xl">
+          ⚠️
+        </div>
+        <p className="text-sm text-red-400 font-medium">Failed to load graph</p>
+        <p className="text-xs text-zinc-600">Toggle the API error button in the top bar to recover</p>
+      </div>
+    );
   }
 
   return (

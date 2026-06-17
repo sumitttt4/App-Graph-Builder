@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useApps } from '@/hooks/useApi';
 import { useAppStore } from '@/store/useAppStore';
 import { NodeInspector } from '../inspector/NodeInspector';
-import { X, Search, Plus, ChevronRight } from 'lucide-react';
+import { X, Search, Plus, ChevronRight, Zap, Cloud, Flame, Gem, Shield, Rocket, Leaf, MousePointerClick } from 'lucide-react';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 import { App } from '@/types';
@@ -17,7 +17,7 @@ const APP_COLORS = [
   'bg-teal-500',
 ];
 
-const APP_ICONS = ['⚡', '☁️', '🔥', '💎', '🛡️', '🚀', '🌿'];
+const APP_ICONS = [Zap, Cloud, Flame, Gem, Shield, Rocket, Leaf];
 
 function AppListItem({
   app,
@@ -31,7 +31,7 @@ function AppListItem({
   onClick: () => void;
 }) {
   const color = APP_COLORS[index % APP_COLORS.length];
-  const icon = APP_ICONS[index % APP_ICONS.length];
+  const Icon = APP_ICONS[index % APP_ICONS.length];
 
   return (
     <button
@@ -45,11 +45,11 @@ function AppListItem({
     >
       <div
         className={cn(
-          'w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 shadow-sm',
+          'w-8 h-8 rounded-lg flex items-center justify-center text-sm shrink-0 shadow-sm text-white',
           color
         )}
       >
-        {icon}
+        <Icon className="w-4 h-4" />
       </div>
       <span className="flex-1 text-sm font-medium truncate">{app.name}</span>
       <ChevronRight
@@ -141,8 +141,8 @@ export const RightPanel = () => {
           <NodeInspector />
         ) : (
           <div className="h-full flex flex-col items-center justify-center text-zinc-600 p-6 text-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-xl">
-              👆
+            <div className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+              <MousePointerClick className="w-5 h-5 text-zinc-400" />
             </div>
             <p className="text-xs leading-relaxed">
               Select a node on the canvas to view its details

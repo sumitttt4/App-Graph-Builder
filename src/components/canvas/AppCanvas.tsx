@@ -19,7 +19,7 @@ import { useGraph, useAddNode, useDeleteNode, useAddEdge } from '@/hooks/useApi'
 import { useAppStore } from '@/store/useAppStore';
 import { CustomNode } from './CustomNode';
 import { Button } from '../ui/button';
-import { Menu } from 'lucide-react';
+import { Menu, Map, AlertTriangle } from 'lucide-react';
 import { ServiceNodeData } from '@/types';
 
 const nodeTypes = {
@@ -120,8 +120,8 @@ const AppCanvasContent = () => {
   if (!selectedAppId) {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-zinc-600">
-        <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-2xl">
-          🗺️
+        <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+          <Map className="w-6 h-6 text-zinc-500" />
         </div>
         <p className="text-sm">Select an app to view its graph</p>
       </div>
@@ -140,8 +140,8 @@ const AppCanvasContent = () => {
   if (isError) {
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-3">
-        <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-2xl">
-          ⚠️
+        <div className="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center">
+          <AlertTriangle className="w-6 h-6 text-red-400" />
         </div>
         <p className="text-sm text-red-400 font-medium">Failed to load graph</p>
         <p className="text-xs text-zinc-600">Toggle the API error button in the top bar to recover</p>

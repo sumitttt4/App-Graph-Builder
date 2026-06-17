@@ -38,12 +38,44 @@ const AppCanvasContent = () => {
   const addEdgeMutation = useAddEdge();
   const { fitView } = useReactFlow();
 
-  // Clear selection when the selected application changes
+  // Reset node selection if the active application changes
   useEffect(() => {
     setSelectedNodeId(null);
   }, [selectedAppId, setSelectedNodeId]);
 
-  // Synchronize ReactFlow local state with graphData query cache, preserving local positions and selection state
+  // Global keydown listeners for shortcuts (F = fit view, Esc = close inspector)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const activeElement = document.activeElement;
+      if (
+        activeElement &&
+        (activeElement.tagName === 'INPUT' ||
+          activeElement.tagName === 'TEXTAREA' ||
+          activeElement.getAttribute('contenteditable') === 'true')
+      ) {
+        return;
+      }
+
+      if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        fitView();
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSelectedNodeId(null);
+        setIsMobilePanelOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [fitView, setSelectedNodeId, setIsMobilePanelOpen]);
+
+  // Sync ReactFlow nodes/edges with TanStack Query cache.
+  // Keeps local positions and node selections intact when properties change in the inspector.
   useEffect(() => {
     if (graphData) {
       setNodes((currentNodes) => {
@@ -52,8 +84,8 @@ const AppCanvasContent = () => {
           if (localNode) {
             return {
               ...serverNode,
-              position: localNode.position, // Keep local dragged position
-              selected: localNode.selected, // Keep local selection status
+              position: localNode.position, // Keep drag coordinates
+              selected: localNode.selected, // Keep active selection
             };
           }
           return serverNode;
@@ -171,7 +203,6 @@ const AppCanvasContent = () => {
         <Controls />
         <MiniMap zoomable pannable className="bg-card border border-border" maskColor="rgba(0,0,0,0.1)" />
         
-        {/* Actions panel in canvas */}
         <Panel position="top-left" className="flex gap-2">
           <Button 
             variant="outline" 

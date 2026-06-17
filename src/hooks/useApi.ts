@@ -3,11 +3,12 @@ import { App, GraphData, ServiceNodeData } from '../types';
 import { useAppStore } from '../store/useAppStore';
 import { Node, Edge } from '@xyflow/react';
 
+// Get all applications
 export const useApps = () => {
   return useQuery<App[]>({
     queryKey: ['apps'],
     queryFn: async () => {
-      // Check if simulated error toggle is set on sessionStorage/window
+      // Simulate network error if the toggle in top bar is activated
       if (typeof window !== 'undefined' && window.sessionStorage.getItem('mock_api_error') === 'true') {
         throw new Error('Simulated API Error');
       }
@@ -18,11 +19,14 @@ export const useApps = () => {
   });
 };
 
+// Get the graph structure for a specific app
 export const useGraph = (appId: string | null) => {
   return useQuery<GraphData>({
     queryKey: ['graph', appId],
     queryFn: async () => {
       if (!appId) throw new Error('No app selected');
+      
+      // Simulate network error if the toggle is activated
       if (typeof window !== 'undefined' && window.sessionStorage.getItem('mock_api_error') === 'true') {
         throw new Error('Simulated API Error');
       }
@@ -30,10 +34,11 @@ export const useGraph = (appId: string | null) => {
       if (!res.ok) throw new Error('Failed to fetch graph');
       return res.json();
     },
-    enabled: !!appId, // Only fetch if appId is truthy
+    enabled: !!appId,
   });
 };
 
+// Optimistically update a node's CPU, Memory, labels etc. in the local cache
 export const useUpdateNodeData = () => {
   const queryClient = useQueryClient();
   const selectedAppId = useAppStore((state) => state.selectedAppId);
@@ -45,9 +50,11 @@ export const useUpdateNodeData = () => {
     onMutate: async ({ nodeId, newData }) => {
       if (!selectedAppId) return;
 
+      // Cancel outgoing refetches so they don't overwrite our optimistic update
       await queryClient.cancelQueries({ queryKey: ['graph', selectedAppId] });
       const previousGraph = queryClient.getQueryData<GraphData>(['graph', selectedAppId]);
 
+      // Optimistically update cache
       queryClient.setQueryData<GraphData>(['graph', selectedAppId], (old) => {
         if (!old) return old;
         return {
@@ -61,6 +68,7 @@ export const useUpdateNodeData = () => {
       return { previousGraph };
     },
     onError: (_err, _variables, context) => {
+      // Roll back to the original cache snapshot if mutation fails
       if (context?.previousGraph && selectedAppId) {
         queryClient.setQueryData(['graph', selectedAppId], context.previousGraph);
       }
@@ -68,6 +76,7 @@ export const useUpdateNodeData = () => {
   });
 };
 
+// Optimistically append a new node to the active graph
 export const useAddNode = () => {
   const queryClient = useQueryClient();
   const selectedAppId = useAppStore((state) => state.selectedAppId);
@@ -98,6 +107,7 @@ export const useAddNode = () => {
   });
 };
 
+// Optimistically delete a node and its connections from local cache
 export const useDeleteNode = () => {
   const queryClient = useQueryClient();
   const selectedAppId = useAppStore((state) => state.selectedAppId);
@@ -129,6 +139,7 @@ export const useDeleteNode = () => {
   });
 };
 
+// Optimistically connect two nodes together
 export const useAddEdge = () => {
   const queryClient = useQueryClient();
   const selectedAppId = useAppStore((state) => state.selectedAppId);

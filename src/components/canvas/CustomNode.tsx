@@ -7,15 +7,16 @@ import { cn } from '@/lib/utils';
 export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceNodeData }) => {
   const isDB = data.type === 'Database';
   const Icon = isDB ? Database : Server;
+  
+  // Local state to manage active tab selection inside the node card
   const [activeTab, setActiveTab] = useState<'cpu' | 'mem' | 'disk' | 'reg'>('cpu');
 
-  // Map 0-100 value to fractional values similar to screenshot (0.02, 0.05 etc)
+  // Format node values for preview
   const cpuVal = (data.cpuUsage / 100).toFixed(2);
   const memVal = `${((data.memoryUsage / 100) * 16).toFixed(2)} GB`;
   const diskVal = "10.00 GB";
   const regionVal = "1";
 
-  // Tab values to display in the header preview row
   const getTabVal = () => {
     switch (activeTab) {
       case 'cpu': return cpuVal;
@@ -25,7 +26,6 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
     }
   };
 
-  // Slider progress percentage
   const progressPercent = activeTab === 'cpu' ? data.cpuUsage : data.memoryUsage;
 
   return (
@@ -33,7 +33,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
       "rounded-xl border bg-black text-white shadow-xl w-[250px] transition-all font-sans relative overflow-hidden",
       selected ? "border-primary ring-2 ring-primary/20 shadow-primary/10" : "border-zinc-800"
     )}>
-      {/* Top Handle */}
+      {/* Input node handle */}
       <Handle 
         type="target" 
         position={Position.Top} 
@@ -41,7 +41,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
       />
 
       <div className="p-3 flex flex-col gap-2.5">
-        {/* Node Header */}
+        {/* Header section containing icon, label and cost */}
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
             <div className={cn(
@@ -68,7 +68,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
           </div>
         </div>
 
-        {/* Metrics Preview Row */}
+        {/* Metrics Grid */}
         <div className="grid grid-cols-4 text-center mt-0.5">
           <div className="flex flex-col">
             <span className="text-[9px] text-zinc-500 uppercase font-mono">CPU</span>
@@ -88,7 +88,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
           </div>
         </div>
 
-        {/* Tab Controls Selector */}
+        {/* Micro-tabs inside node */}
         <div className="bg-zinc-900/50 border border-zinc-800 p-0.5 rounded-lg grid grid-cols-4 text-[9px] font-medium text-zinc-400">
           <button 
             onClick={() => setActiveTab('cpu')}
@@ -116,10 +116,9 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
           </button>
         </div>
 
-        {/* Rainbow/Gradient Slider Bar */}
+        {/* Radial/Linear progress bar for CPU and Memory */}
         <div className="flex items-center gap-2">
           <div className="h-1.5 rounded-full flex-1 relative bg-gradient-to-r from-blue-500 via-green-500 via-yellow-500 to-red-500 overflow-visible mt-1 mb-1">
-            {/* Custom slider thumb indicator */}
             <div 
               className="w-2.5 h-2.5 bg-white rounded-full shadow absolute top-1/2 -translate-y-1/2 border border-zinc-950 transition-all duration-75"
               style={{ left: `calc(${progressPercent}% - 5px)` }}
@@ -130,9 +129,8 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
           </div>
         </div>
 
-        {/* Footer info: Status badge and provider */}
+        {/* Footer area with health status badge and AWS logo */}
         <div className="flex items-center justify-between mt-0.5 pt-2 border-t border-zinc-900 text-[9px]">
-          {/* Status badge pill */}
           <div className={cn(
             "flex items-center gap-1 px-2 py-0.5 rounded-full border font-medium",
             data.status === 'Healthy' && "bg-green-500/10 text-green-400 border-green-500/20",
@@ -140,7 +138,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
             data.status === 'Down' && "bg-red-500/10 text-red-400 border-red-500/20"
           )}>
             <span className={cn(
-              "w-1 h-1 rounded-full",
+              "w-1.5 h-1.5 rounded-full",
               data.status === 'Healthy' && "bg-green-400",
               data.status === 'Degraded' && "bg-yellow-400",
               data.status === 'Down' && "bg-red-400"
@@ -148,12 +146,10 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
             <span>{data.status === 'Healthy' ? 'Success' : data.status}</span>
           </div>
 
-          {/* Amazon Web Services provider text logo */}
           <div className="flex flex-col items-end text-amber-500/80">
             <div className="flex items-center font-bold tracking-tight text-white leading-none font-mono text-[8px]">
               aws
             </div>
-            {/* Logo smile SVG line */}
             <svg width="18" height="4" viewBox="0 0 22 5" fill="none" className="mt-0.5 text-amber-500">
               <path d="M1 1C7 4.5 15 4.5 21 1M18 0.5L20.5 1.5L19.5 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
@@ -161,7 +157,7 @@ export const CustomNode = memo(({ data, selected }: NodeProps & { data: ServiceN
         </div>
       </div>
 
-      {/* Bottom Handle */}
+      {/* Output node handle */}
       <Handle 
         type="source" 
         position={Position.Bottom} 

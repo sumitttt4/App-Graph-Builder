@@ -1,47 +1,62 @@
 # App Graph Builder
 
-A responsive graph visualization UI for inspecting service dependencies across applications. Built as a take-home assignment.
+A clean, responsive dashboard designed to inspect and build service dependencies across applications. Built as a frontend technical task.
 
-## Setup
+## Running Locally
 
-```bash
-npm install
-npm run dev        # dev server at http://localhost:5173
-npm run build      # production build
-npm run preview    # preview production build
-npm run lint       # ESLint check
-npm run typecheck  # TypeScript strict check
-```
+1. **Install node modules**
+   ```bash
+   npm install
+   ```
 
-> The MSW service worker is initialized automatically in development — no extra setup needed.
+2. **Start Vite development server**
+   ```bash
+   npm run dev
+   ```
+   Open `http://localhost:5173`. MSW mock worker handles the API routing automatically in the browser.
 
-## Features
+3. **Production build**
+   ```bash
+   npm run build
+   ```
 
-- **Canvas** — ReactFlow with dotted background, drag, zoom/pan, fit-view, node connect
-- **3 mock apps** — E-Commerce Platform, Internal Dashboard, Data Pipeline; each with its own graph
-- **Service nodes** — two types (Service / Database) with CPU/Memory sliders, status badge (Healthy / Degraded / Down), AWS cost label
-- **Node Inspector** — right panel shows on node select; Config tab (name, description, type) and Runtime tab (status, synced CPU + Memory slider ↔ numeric input)
-- **Add Node** — creates a new Service node at the center of the viewport
-- **Delete node** — select + `Delete` or `Backspace` key; connected edges are removed automatically
-- **Mobile drawer** — right panel becomes a slide-over Sheet on `< sm` screens; opens automatically on node select
-- **Mock API error toggle** — top-bar button sets `sessionStorage` flag; queries immediately refetch to show the error state
-- **TanStack Query caching** — graph refetches only on app change; optimistic mutations keep local state in sync without round-trips
+4. **Verify TypeScript & Linting**
+   ```bash
+   npm run typecheck
+   ```
+   ```bash
+   npm run lint
+   ```
 
-## Key Decisions
+---
 
-**Optimistic mutations via TanStack Query cache** — instead of maintaining a parallel local ReactFlow state for node edits/additions/deletions, all mutations write directly into the query cache (`setQueryData`). ReactFlow's `useEffect` syncs from the cache, preserving local drag positions and selection state.
+## Code Walkthrough & Design Decisions
 
-**Zustand for UI-only state** — server data lives in TanStack Query; Zustand holds only `selectedAppId`, `selectedNodeId`, `isMobilePanelOpen`, and `activeInspectorTab`. No derived data is over-stored.
+### State Architecture
+- **Server Cache (TanStack Query)**:
+  Handles application metadata and layouts fetched from mock APIs. Using custom mutation hooks (`useUpdateNodeData`, `useAddNode`, `useDeleteNode`, `useAddEdge`) that write optimistically straight into the query cache. This guarantees instant updates inside ReactFlow when you drag, delete, or configure a node, rolling back automatically if a network error occurs.
+- **Client UI Store (Zustand)**:
+  Keeps store slices lightweight. Holds active configuration parameters: selected application ID, active node selection, and side panel layouts.
 
-**MSW for mock APIs** — `GET /api/apps` and `GET /api/apps/:appId/graph` are intercepted by a service worker with simulated 500–800 ms latency. The error toggle lets reviewers observe loading/error states on demand.
+### User Interface & Canvas
+- **ReactFlow Grid**:
+  Configures `<Background variant={BackgroundVariant.Dots} />`. Synchronizes nodes from TanStack Query's cache while preserving browser-driven drag coordinates and focus selections.
+- **Custom Nodes**:
+  Differentiates regular backend microservices from SQL/NoSQL databases with server icon overlays, status pills, and AWS cost tracking.
+- **Sidebar Inspector**:
+  Selecting a node displays its Config & Runtime tabs. The Runtime metrics section features bi-directional synchronization between sliders and text input fields. 
 
-**Slider ↔ input sync** — both controls share the same `localData` state, which is optimistically written to the query cache on every change so the node card updates in real time.
+### Keyboard Shortcuts
+- Press `f` to auto-fit view.
+- Press `Escape` to deselect nodes or close mobile layout panels.
 
-**Node type styling** — `CustomNode` renders a `Database` or `Server` icon and different accent color depending on `data.type`, giving visual differentiation without a second node registration.
+---
 
-## Known Limitations
+## Directory Map
 
-- Node positions are not persisted — refreshing the page resets to the initial layout from mock data.
-- Connecting two nodes always creates an animated `smoothstep` edge regardless of node type.
-- The MSW error toggle triggers a full `queryClient.invalidateQueries()`, which also briefly invalidates the app list.
-- No back-end; all data is in-memory mock.
+- `/src/components/canvas/` — ReactFlow canvas handlers and the Custom Node card.
+- `/src/components/inspector/` — Sidebar inspector tabs, layout fields, and synced metrics sliders.
+- `/src/components/layout/` — Shell framework containing the top control actions, rails, and responsive layout sheet drawers.
+- `/src/hooks/` — Fetching operations and cache update triggers.
+- `/src/store/` — Zustand store slice definitions.
+- `/src/mocks/` — MSW server endpoints and mock records.

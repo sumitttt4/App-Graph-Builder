@@ -1,0 +1,195 @@
+import { useCallback, useEffect } from 'react';
+import {
+  ReactFlow,
+  MiniMap,
+  Controls,
+  Background,
+  useNodesState,
+  useEdgesState,
+  Connection,
+  Edge,
+  Node,
+  BackgroundVariant,
+  Panel,
+  ReactFlowProvider,
+  useReactFlow,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { useGraph, useAddNode, useDeleteNode, useAddEdge } from '@/hooks/useApi';
+import { useAppStore } from '@/store/useAppStore';
+import { CustomNode } from './CustomNode';
+import { Button } from '../ui/button';
+import { Menu } from 'lucide-react';
+import { ServiceNodeData } from '@/types';
+
+const nodeTypes = {
+  serviceNode: CustomNode,
+};
+
+const AppCanvasContent = () => {
+  const { selectedAppId, setSelectedNodeId, setIsMobilePanelOpen } = useAppStore();
+  const { data: graphData, isLoading, isError } = useGraph(selectedAppId);
+
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+
+  const addNodeMutation = useAddNode();
+  const deleteNodeMutation = useDeleteNode();
+  const addEdgeMutation = useAddEdge();
+  const { fitView } = useReactFlow();
+
+  // Clear selection when the selected application changes
+  useEffect(() => {
+    setSelectedNodeId(null);
+  }, [selectedAppId, setSelectedNodeId]);
+
+  // Synchronize ReactFlow local state with graphData query cache, preserving local positions and selection state
+  useEffect(() => {
+    if (graphData) {
+      setNodes((currentNodes) => {
+        return graphData.nodes.map((serverNode) => {
+          const localNode = currentNodes.find((n) => n.id === serverNode.id);
+          if (localNode) {
+            return {
+              ...serverNode,
+              position: localNode.position, // Keep local dragged position
+              selected: localNode.selected, // Keep local selection status
+            };
+          }
+          return serverNode;
+        });
+      });
+      setEdges(graphData.edges || []);
+    } else {
+      setNodes([]);
+      setEdges([]);
+    }
+  }, [graphData, setNodes, setEdges]);
+
+  const onConnect = useCallback(
+    (params: Connection | Edge) => {
+      const edgeId = `e-${params.source}-${params.target}`;
+      const newEdge = { ...params, id: edgeId, animated: true } as Edge;
+      addEdgeMutation.mutate(newEdge);
+    },
+    [addEdgeMutation]
+  );
+
+  const onSelectionChange = useCallback(
+    ({ nodes }: { nodes: Node[] }) => {
+      if (nodes.length === 1) {
+        setSelectedNodeId(nodes[0].id);
+        setIsMobilePanelOpen(true);
+      } else {
+        setSelectedNodeId(null);
+      }
+    },
+    [setSelectedNodeId, setIsMobilePanelOpen]
+  );
+
+  const onNodesDelete = useCallback(
+    (deleted: Node[]) => {
+      deleted.forEach((node) => {
+        deleteNodeMutation.mutate(node.id);
+      });
+      if (deleted.some(n => n.id === useAppStore.getState().selectedNodeId)) {
+        setSelectedNodeId(null);
+      }
+    },
+    [deleteNodeMutation, setSelectedNodeId]
+  );
+
+  const handleAddNode = useCallback(() => {
+    const id = `node-${Date.now()}`;
+    const newNode: Node<ServiceNodeData> = {
+      id,
+      type: 'serviceNode',
+      position: { x: 250, y: 200 },
+      data: {
+        label: 'New Node',
+        status: 'Healthy',
+        cpuUsage: 10,
+        memoryUsage: 10,
+        description: 'Newly created service node',
+        type: 'Service',
+      },
+    };
+    addNodeMutation.mutate(newNode);
+  }, [addNodeMutation]);
+
+  if (!selectedAppId) {
+    return <div className="w-full h-full flex items-center justify-center text-muted-foreground">Select an app to view its graph</div>;
+  }
+
+  if (isLoading) {
+    return <div className="w-full h-full flex items-center justify-center">Loading graph...</div>;
+  }
+
+  if (isError) {
+    return <div className="w-full h-full flex items-center justify-center text-destructive font-semibold">Failed to load graph. Toggle mock error off or try again.</div>;
+  }
+
+  return (
+    <div className="w-full h-full relative">
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onSelectionChange={onSelectionChange}
+        onNodesDelete={onNodesDelete}
+        nodeTypes={nodeTypes}
+        fitView
+        className="bg-background"
+        minZoom={0.2}
+        maxZoom={4}
+        defaultEdgeOptions={{ type: 'smoothstep' }}
+        deleteKeyCode={['Backspace', 'Delete']}
+      >
+        <Background variant={BackgroundVariant.Dots} gap={24} size={2} color="currentColor" className="opacity-20" />
+        <Controls />
+        <MiniMap zoomable pannable className="bg-card border border-border" maskColor="rgba(0,0,0,0.1)" />
+        
+        {/* Actions panel in canvas */}
+        <Panel position="top-left" className="flex gap-2">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="shadow-sm bg-card border-border hover:bg-accent text-xs"
+            onClick={() => fitView()}
+          >
+            Fit View
+          </Button>
+          <Button 
+            variant="default" 
+            size="sm" 
+            className="shadow-sm text-xs bg-primary text-primary-foreground hover:bg-primary/95"
+            onClick={handleAddNode}
+          >
+            + Add Node
+          </Button>
+        </Panel>
+
+        <Panel position="top-right" className="sm:hidden">
+          <Button 
+            variant="secondary" 
+            size="icon" 
+            className="shadow-md"
+            onClick={() => setIsMobilePanelOpen(true)}
+          >
+            <Menu className="w-5 h-5" />
+          </Button>
+        </Panel>
+      </ReactFlow>
+    </div>
+  );
+};
+
+export const AppCanvas = () => {
+  return (
+    <ReactFlowProvider>
+      <AppCanvasContent />
+    </ReactFlowProvider>
+  );
+};
